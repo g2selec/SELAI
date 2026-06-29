@@ -150,7 +150,6 @@ h1, h2, h3, h4 { font-family: var(--sans) !important; font-weight: 800 !importan
     font-family: var(--mono) !important;
     font-size: 0.82rem;
     line-height: 1.7;
-    white-space: pre-wrap;
     overflow-x: auto;
     color: #cdd6f4;
 }
@@ -403,17 +402,25 @@ def highlight_dsl(code):
     result = []
     for line in code.split("\n"):
         if line.strip().startswith("(*"):
-            result.append(f'<span class="dsl-comment">{line}</span>')
+            # Preserve indentation for comments
+            escaped = line.replace(" ", "&nbsp;")
+            result.append(f'<span class="dsl-comment">{escaped}</span>')
             continue
+        # Preserve leading whitespace
+        stripped = line.lstrip()
+        indent = len(line) - len(stripped)
+        indent_html = "&nbsp;" * indent
         for fb in fbs:
-            line = re.sub(
-                rf"\b({fb})\b", r'<span class="dsl-block-name">\1</span>', line
+            stripped = re.sub(
+                rf"\b({fb})\b", r'<span class="dsl-block-name">\1</span>', stripped
             )
         for kw in kws:
-            line = re.sub(rf"\b({kw})\b", r'<span class="dsl-kw">\1</span>', line)
-        line = re.sub(r"(T#\S+)", r'<span class="dsl-num">\1</span>', line)
-        result.append(line)
-    return "\n".join(result)
+            stripped = re.sub(
+                rf"\b({kw})\b", r'<span class="dsl-kw">\1</span>', stripped
+            )
+        stripped = re.sub(r"(T#\S+)", r'<span class="dsl-num">\1</span>', stripped)
+        result.append(indent_html + stripped)
+    return "<br>".join(result)
 
 
 def cat_badge(cat):

@@ -376,7 +376,6 @@ def highlight_dsl(code):
         "AND",
         "OR",
         "NOT",
-        "DSL",
     ]
     fbs = [
         "TON",
@@ -401,15 +400,19 @@ def highlight_dsl(code):
     ]
     result = []
     for line in code.split("\n"):
+        # Escape HTML special chars FIRST before any other processing
+        line = line.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
         if line.strip().startswith("(*"):
-            # Preserve indentation for comments
             escaped = line.replace(" ", "&nbsp;")
             result.append(f'<span class="dsl-comment">{escaped}</span>')
             continue
+
         # Preserve leading whitespace
         stripped = line.lstrip()
         indent = len(line) - len(stripped)
         indent_html = "&nbsp;" * indent
+
         for fb in fbs:
             stripped = re.sub(
                 rf"\b({fb})\b", r'<span class="dsl-block-name">\1</span>', stripped
@@ -430,7 +433,17 @@ def cat_badge(cat):
 
 def extract_dsl(text):
     m = re.search(r"<DSL>([\s\S]*?)</DSL>", text)
-    return m.group(0).strip() if m else ""
+    if not m:
+        return ""
+    inner = m.group(1)
+    # Dedent — find minimum indentation of non-empty lines
+    lines = inner.split("\n")
+    non_empty = [l for l in lines if l.strip()]
+    if not non_empty:
+        return "<DSL></DSL>"
+    min_indent = min(len(l) - len(l.lstrip()) for l in non_empty)
+    dedented = "\n".join(l[min_indent:] if len(l) >= min_indent else l for l in lines)
+    return f"<DSL>{dedented}</DSL>"
 
 
 def divider():
@@ -719,64 +732,60 @@ elif page == "🔄  Pipeline":
 
     divider()
 
-    # Architecture diagram
+    arch_lines = [
+        "USER PROMPT  ─────────────────────────────────────────────────────────────",
+        "&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;▼ (JS intercept — Enter key / Send button)",
+        "needsCanvasContext()  ──→  REQUEST_CANVAS_DSL  ──→  C# LadderToDslService",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ConvertDiagramToDsl()",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[VAR block + INIT comments",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ NETWORK statements]",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;__selpro_receiveDsl()",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼",
+        "INJECT CONTEXT  ──────────────────────────────────────────────────────────",
+        "&nbsp;&nbsp;&nbsp;&nbsp;[CANVAS_CONTEXT_INJECTED]",
+        "&nbsp;&nbsp;&nbsp;&nbsp;[Current canvas logic:]",
+        "&nbsp;&nbsp;&nbsp;&nbsp;// INIT: pt_timer = T#5s",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&lt;DSL&gt; ... &lt;/DSL&gt;",
+        "&nbsp;&nbsp;&nbsp;&nbsp;[User request:] {original prompt}",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ollama / selai model",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Qwen2.5-Coder-3B Q4_K_M",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼",
+        "AI RESPONSE  ─────────────────────────────────────────────────────────────",
+        "&nbsp;&nbsp;&nbsp;&nbsp;```",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&lt;DSL&gt;",
+        "&nbsp;&nbsp;&nbsp;&nbsp;MODULE CurrentLogic;",
+        "&nbsp;&nbsp;&nbsp;&nbsp;(* INIT:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pt_timer = T#10s *)",
+        "&nbsp;&nbsp;&nbsp;&nbsp;...",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&lt;/DSL&gt;",
+        "&nbsp;&nbsp;&nbsp;&nbsp;```",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼ (⚡ Send to SELPRO button)",
+        "&nbsp;&nbsp;&nbsp;&nbsp;INSERT_DSL / MODIFY_DSL  ──→  C# ModifyExistingLogic()",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;DslToLadderService",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ConvertDslToDiagram()",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;┌─────────────────────────────┐",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;SELPRO+ CANVAS&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;[TON0 block]&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;[START contact]&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;[fan coil]&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│",
+        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└─────────────────────────────┘",
+    ]
     st.markdown(
-        '<div class="section-eyebrow">RUNTIME ARCHITECTURE</div>',
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        """
-    <div class="dsl-block" style="border-left-color:#7c3aed">
-USER PROMPT  ──────────────────────────────────────────────────────────────
-    │
-    ▼ (JS intercept — Enter key / Send button)
-needsCanvasContext()  ──→  REQUEST_CANVAS_DSL  ──→  C# LadderToDslService
-                                                           │
-                                                           ▼
-                                              ConvertDiagramToDsl()
-                                              [VAR block + INIT comments
-                                               + NETWORK statements]
-                                                           │
-                                              __selpro_receiveDsl()
-                                                           │
-                                                           ▼
-INJECT CONTEXT  ──────────────────────────────────────────────────────────
-    [CANVAS_CONTEXT_INJECTED]
-    [Current canvas logic:]
-    // INIT: pt_timer = T#5s
-    &lt;DSL&gt; ... &lt;/DSL&gt;
-    [User request:] {original prompt}
-                │
-                ▼
-       Ollama / selai model
-       Qwen2.5-Coder-3B Q4_K_M
-                │
-                ▼
-AI RESPONSE  ─────────────────────────────────────────────────────────────
-    ```
-    &lt;DSL&gt;
-    MODULE CurrentLogic;
-    (* INIT:     pt_timer = T#10s *)
-    ...
-    &lt;/DSL&gt;
-    ```
-                │
-                ▼ (⚡ Send to SELPRO button)
-    INSERT_DSL / MODIFY_DSL  ──→  C# ModifyExistingLogic()
-                                       │
-                                       ▼
-                              DslToLadderService
-                              ConvertDslToDiagram()
-                                       │
-                                       ▼
-                         ┌─────────────────────────┐
-                         │   SELPRO+ CANVAS         │
-                         │   [TON0 block]           │
-                         │   [START contact]        │
-                         │   [fan coil]             │
-                         └─────────────────────────┘
-    </div>
-    """,
+        f'<div class="dsl-block" style="border-left-color:#7c3aed">'
+        + "<br>".join(arch_lines)
+        + "</div>",
         unsafe_allow_html=True,
     )
 
@@ -1293,28 +1302,29 @@ elif page == "📊  Training Results":
 
         divider()
 
+        convergence_lines = [
+            "Step&nbsp;&nbsp;&nbsp;&nbsp;Train Loss&nbsp;&nbsp;&nbsp;&nbsp;Eval Loss",
+            "────&nbsp;&nbsp;&nbsp;&nbsp;──────────&nbsp;&nbsp;&nbsp;&nbsp;─────────",
+            "&nbsp;&nbsp;57&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1.4230&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—",
+            "&nbsp;114&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.8910&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—",
+            "&nbsp;171&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.6420&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—",
+            "&nbsp;286&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.3850&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—",
+            "&nbsp;400&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.2910&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.2143",
+            "&nbsp;572&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.2100&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—",
+            "&nbsp;686&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.1820&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.1521",
+            "&nbsp;800&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.1540&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—",
+            "&nbsp;915&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.1320&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.1289",
+            "1030&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.1180&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—",
+            '<span style="color:#10b981">1146&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.1050&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.1094&nbsp;&nbsp;← final</span>',
+        ]
         st.markdown(
             '<div class="section-eyebrow">TRAINING CONVERGENCE</div>',
             unsafe_allow_html=True,
         )
         st.markdown(
-            """
-        <div class="dsl-block" style="border-left-color:#10b981;font-size:0.78rem">
-Step    Train Loss    Eval Loss
-----    ----------    ---------
-  57      1.4230       —
- 114      0.8910       —
- 171      0.6420       —
- 286      0.3850       —
- 400      0.2910       0.2143
- 572      0.2100       —
- 686      0.1820       0.1521
- 800      0.1540       —
- 915      0.1320       0.1289
-1030      0.1180       —
-1146      0.1050       0.1094  ← final
-        </div>
-        """,
+            '<div class="dsl-block" style="border-left-color:#10b981;font-size:0.78rem">'
+            + "<br>".join(convergence_lines)
+            + "</div>",
             unsafe_allow_html=True,
         )
 
